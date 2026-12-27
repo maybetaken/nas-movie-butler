@@ -1,0 +1,27 @@
+services:
+  movie-butler:
+    # Load this image into the NAS Docker daemon first, e.g.:
+    #   docker load -i nas-movie-butler-0.2.0-amd64.tar
+    # or use the UGREEN Docker UI "Import image" action.
+    image: nas-movie-butler:0.2.0
+    container_name: nas-movie-butler
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      TZ: Asia/Shanghai
+      UGREEN_BASE_URL: ${UGREEN_BASE_URL:-}
+      UGREEN_RAW_KEY: ${UGREEN_RAW_KEY:-}
+      # For a non-UGREEN Synology-style Xunlei web UI (not used on UGREEN NAS):
+      # XUNLEI_BASE_URL: ${XUNLEI_BASE_URL:-}
+      # XUNLEI_USERNAME: ${XUNLEI_USERNAME:-}
+      # XUNLEI_PASSWORD: ${XUNLEI_PASSWORD:-}
+      HEIMA_BASE_URL: ${HEIMA_BASE_URL:-https://heimaoo.top}
+      MIN_SPEED_KBPS: ${MIN_SPEED_KBPS:-100}
+      SPEED_GRACE_SECONDS: ${SPEED_GRACE_SECONDS:-50}
+      SLOW_WINDOW_SECONDS: ${SLOW_WINDOW_SECONDS:-10}
+      TRIAL_TIMEOUT_SECONDS: ${TRIAL_TIMEOUT_SECONDS:-150}
+      MAX_ATTEMPTS: ${MAX_ATTEMPTS:-5}
+    stop_grace_period: 15s

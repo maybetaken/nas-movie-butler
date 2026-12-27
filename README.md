@@ -144,6 +144,74 @@ docker compose up -d --build
 
 ---
 
+## 不用 HAOS：直接在绿联 NAS 的 Docker 里运行
+
+适合已经停用或不想依赖 HAOS、只想让电影小管家跑在绿联 NAS 上的情况。下面以 DX4600PRO 等 x86_64（amd64）机型为例，不需要 `privileged`、`cap_add` 或 host 网络。
+
+### 1. 在电脑上构建 amd64 镜像并导出 tar
+
+在能访问 Docker Hub 的电脑（例如已启动 Docker Desktop 的 Mac/Windows/Linux）执行：
+
+```bash
+git clone https://github.com/maybetaken/nas-movie-butler.git
+cd nas-movie-butler
+docker build --platform linux/amd64 -t nas-movie-butler:0.2.0 .
+docker save -o nas-movie-butler-0.2.0-amd64.tar nas-movie-butler:0.2.0
+```
+
+ARM64 机型则把 `linux/amd64` 换成 `linux/arm64`，并相应调整 tar 文件名。
+
+### 2. 把镜像导入 NAS 的 Docker
+
+- 在绿联 Docker 的「镜像 → 导入」中选择 `nas-movie-butler-0.2.0-amd64.tar`；
+- 或在 NAS 终端里执行：
+  ```bash
+  docker load -i /你的路径/nas-movie-butler-0.2.0-amd64.tar
+  ```
+- 导入成功后镜像名为 `nas-movie-butler:0.2.0`。
+
+### 3. 创建容器（Docker Compose 推荐）
+
+仓库根目录提供了 [`docker-compose.nas.yml`](docker-compose.nas.yml)，在 NAS 上准备好 `.env` 后执行：
+
+```bash
+cp .env.example .env
+# 编辑 .env：填 UGREEN_BASE_URL、UGREEN_RAW_KEY、HEIMA_BASE_URL 等
+docker compose -f docker-compose.nas.yml up -d
+```
+
+不用 compose、直接在绿联 Docker 页面创建容器时，按下面填：
+
+| 项目 | 值 |
+| --- | --- |
+| 镜像 | `nas-movie-butler:0.2.0` |
+| 容器名 | `nas-movie-butler` |
+| 端口映射 | `8080:8080`（冲突时改宿主端口） |
+| 存储卷 | `/volume1/docker/nas-movie-butler` → `/data`（保留任务和追剧记录） |
+| 重启策略 | `unless-stopped` / 停止时重启 |
+
+环境变量（把 `<NAS_IP>` 和 raw key 换成自己的）：
+
+```dotenv
+TZ=Asia/Shanghai
+UGREEN_BASE_URL=http://<NAS_IP>:9999/ugreen/v1/thunder
+UGREEN_RAW_KEY=<你的 raw key>
+HEIMA_BASE_URL=https://heimaoo.top
+MIN_SPEED_KBPS=100
+SPEED_GRACE_SECONDS=50
+SLOW_WINDOW_SECONDS=10
+MAX_ATTEMPTS=5
+```
+
+说明：
+- 容器里的 UGREEN 地址要写 NAS 的局域网 IP（例如 `http://192.168.1.10:9999/ugreen/v1/thunder`），不要写 `127.0.0.1`。
+- `UGREEN_RAW_KEY` 是 NAS 上 nginx raw 入口的密钥；你之前配置过的话在 NAS `/root/thunder_raw_key` 里，或本地项目 `.env` 的 `UGREEN_RAW_KEY`。不需要把它写进代码或公开仓库。
+- 前提是 NAS 上已按上文配好 nginx raw 入口；重装系统后要重新配一次。
+- 访问 `http://<NAS_IP>:8080`；检查 `http://<NAS_IP>:8080/api/status`，`connected:true`、`logged_in:true` 即连接成功。
+- 从 HAOS 切换到 NAS Docker 时，先把 HAOS 里的“电影小管家”停用/卸载，避免两个实例同时操作同一个迅雷。两边 `/data` 是独立的，之前的任务历史和追剧清单不会自动迁移。
+
+---
+
 ## 在 Home Assistant OS（HAOS）里部署
 
 HAOS 用本地加载项：`ha-addon/nas_movie_butler`（同样是一个容器）。
@@ -155,6 +223,8 @@ HAOS 用本地加载项：`ha-addon/nas_movie_butler`（同样是一个容器）
 5. 启动后点击侧边栏“电影小管家”。
 
 详细选项见 `ha-addon/nas_movie_butler/README.md`。修改根目录源码后执行 `./scripts/sync-addon.sh` 同步。
+
+> 本仓库里的 `ha-addon/nas_movie_butler` 是**本地加载项**：HA 的“检查更新”不会自动拉 GitHub 上的新代码。以后更新时，把仓库里的 `ha-addon/nas_movie_butler` 覆盖到 HAOS 的 `/addons/nas_movie_butler`，再在 HAOS 终端执行 `ha apps rebuild local_nas_movie_butler`（或先卸载再重装）。只改加载项 `config.yaml` 或 `options` 时，重启加载项即可。
 
 ---
 
