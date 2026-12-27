@@ -806,3 +806,53 @@ func TestSelectionErrorStatusForUnknownSearch(t *testing.T) {
 		t.Fatal("unreachable")
 	}
 }
+
+type busyCounterBackend struct {
+	XunleiBackend
+	active int
+	err    error
+}
+
+func (b busyCounterBackend) ActiveDownloadCount(context.Context) (int, error) {
+	return b.active, b.err
+}
+
+func TestCreateJobStopsWhenXunleiQueueFull(t *testing.T) {
+	fx := newFakeXunlei(t)
+	h := makeHash('B')
+	fx.set(h, fakeBehavior{names: []string{"流浪地球.2019.mkv"}, taskName: "流浪地球.2019.mkv", speedSamples: []int64{2 * 1024 * 1024}, completeAfterPoll: 8})
+	cfg := testJobConfig()
+	cfg.XunleiMaxActive = 5
+	engine := NewSearchEngine(cfg)
+	c := candFor(h, sourceHeima, "流浪地球.2019.mkv")
+	sid := seedSearch(engine, "流浪地球", []Candidate{c})
+	mgr := NewJobManager(cfg, busyCounterBackend{XunleiBackend: fx.client(), active: 5}, engine, t.TempDir())
+	defer shutdownManager(mgr)
+
+	_, err := mgr.CreateJob(sid, "", true)
+	se, ok := err.(*SelectionError)
+	if !ok || se.Code != "xunlei_queue_full" || se.Status != 409 {
+		t.Fatalf("CreateJob error = %#v, want xunlei_queue_full 409", err)
+	}
+	if strings.Contains(se.Message, "没有速度") || !strings.Contains(se.Message, "排队") {
+		t.Errorf("queue-full message should explain the queue, got %q", se.Message)
+	}
+	if len(mgr.ListJobs()) != 0 {
+		t.Fatalf("queue-full job should not be created: %+v", mgr.ListJobs())
+	}
+	if got := fx.taskByHash(h); got != nil {
+		t.Fatalf("queue-full job must not create a Xunlei task: %+v", got)
+	}
+
+	// With a free slot the same request must still start normally.
+	mgr2 := NewJobManager(cfg, busyCounterBackend{XunleiBackend: fx.client(), active: 4}, engine, t.TempDir())
+	defer shutdownManager(mgr2)
+	job, err := mgr2.CreateJob(sid, "", true)
+	if err != nil {
+		t.Fatalf("CreateJob with free slot: %v", err)
+	}
+	final := waitJob(t, mgr2, job.ID, 4*time.Second, isTerminal)
+	if final.State != stateComplete {
+		t.Fatalf("final state = %s, error=%q attempts=%+v", final.State, final.Error, final.Attempts)
+	}
+}

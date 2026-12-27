@@ -757,6 +757,42 @@ func (c *UgreenClient) Task(ctx context.Context, id string) (XTask, error) {
 	return XTask{}, errTaskNotFound
 }
 
+// ActiveDownloadCount counts tasks that currently occupy Xunlei download
+// slots (running or waiting in its queue). Paused, completed and errored
+// tasks do not count.
+func (c *UgreenClient) ActiveDownloadCount(ctx context.Context) (int, error) {
+	target, err := c.currentTarget(ctx)
+	if err != nil {
+		return 0, err
+	}
+	query := url.Values{"space": {target}, "limit": {"100"}}
+	status, raw, err := c.do(ctx, http.MethodGet, "/drive/v1/tasks", query, nil)
+	if err != nil {
+		return 0, err
+	}
+	if status < 200 || status >= 300 {
+		return 0, ugErrorFrom(status, raw)
+	}
+	var page struct {
+		Tasks []json.RawMessage `json:"tasks"`
+	}
+	if err := json.Unmarshal(raw, &page); err != nil {
+		return 0, fmt.Errorf("invalid UGREEN task list: %w", err)
+	}
+	count := 0
+	for _, tr := range page.Tasks {
+		t, err := normalizeUGTask(tr)
+		if err != nil {
+			continue
+		}
+		switch t.Phase {
+		case "PHASE_TYPE_RUNNING", "PHASE_TYPE_PENDING":
+			count++
+		}
+	}
+	return count, nil
+}
+
 // DeleteTaskFiles implements XunleiBackend. On UGREEN firmware 3.23.x,
 // deleting an in-progress task removes it together with its partial files.
 func (c *UgreenClient) DeleteTaskFiles(ctx context.Context, idemKey, id string) error {

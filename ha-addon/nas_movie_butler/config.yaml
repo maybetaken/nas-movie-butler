@@ -29,6 +29,7 @@ options:
   speed_grace_seconds: 50
   slow_window_seconds: 10
   max_attempts: 5
+  xunlei_max_active_tasks: 5
 schema:
   ugreen_base_url: url?
   ugreen_raw_key: password?
@@ -42,3 +43,4 @@ schema:
   speed_grace_seconds: int(5,600)
   slow_window_seconds: int(3,600)
   max_attempts: int(1,10)
+  xunlei_max_active_tasks: int(1,100)

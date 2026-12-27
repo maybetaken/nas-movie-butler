@@ -38,6 +38,7 @@ if [ -f /data/options.json ]; then
   use_opt HEIMA_BASE_URL heima_base_url
   use_opt MIN_SPEED_KBPS min_speed_kbps
   use_opt MAX_ATTEMPTS max_attempts
+  use_opt XUNLEI_MAX_ACTIVE_TASKS xunlei_max_active_tasks
   use_opt SPEED_GRACE_SECONDS speed_grace_seconds
   use_opt SLOW_WINDOW_SECONDS slow_window_seconds
 fi

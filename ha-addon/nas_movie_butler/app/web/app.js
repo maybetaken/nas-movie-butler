@@ -750,8 +750,16 @@
   }
 
   function renderJob(job) {
+    // Polling re-renders this block every 1.5s while a job is active. Keep the
+    // "技术信息（给管理员）" <details> open instead of collapsing it on refresh.
+    const currentAdmin = $('#job-admin details.admin-details');
+    const adminOpen = !!(currentAdmin && currentAdmin.open);
     $('#job-stage').innerHTML = jobStageHTML(job);
     $('#job-admin').innerHTML = jobAdminHTML(job);
+    if (adminOpen) {
+      const nextAdmin = $('#job-admin details.admin-details');
+      if (nextAdmin) nextAdmin.open = true;
+    }
   }
 
   // ---------- jobs list ----------

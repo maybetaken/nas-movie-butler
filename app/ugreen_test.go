@@ -362,3 +362,19 @@ func TestUgreenOrigin(t *testing.T) {
 		}
 	}
 }
+
+func TestUgreenActiveDownloadCount(t *testing.T) {
+	fx := newFakeUgreen(t)
+	for i := 0; i < 5; i++ {
+		id := fmt.Sprintf("active-%d", i)
+		fx.tasks[id] = &fakeUGTask{ID: id, Name: "下载中", Speed: 1024 * 1024, CompleteAfter: 1000}
+	}
+	c := NewUgreenClient(ugTestConfig(fx))
+	n, err := c.ActiveDownloadCount(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 5 {
+		t.Fatalf("ActiveDownloadCount = %d, want 5", n)
+	}
+}

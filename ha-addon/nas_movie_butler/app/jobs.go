@@ -362,6 +362,28 @@ func (m *JobManager) CreateJob(searchID, candidateID string, auto bool) (Job, er
 		candidates = candidates[:maxAttempts]
 	}
 
+	// Xunlei queues new tasks once its concurrent download slots are full.
+	// Those queued tasks show 0 speed, which would otherwise look like a slow
+	// source and burn through every fallback candidate. Check the NAS queue
+	// before starting a job and explain the situation instead.
+	if counter, ok := m.x.(interface {
+		ActiveDownloadCount(context.Context) (int, error)
+	}); ok {
+		limit := m.cfg.XunleiMaxActive
+		if limit <= 0 {
+			limit = 5
+		}
+		qctx, cancel := context.WithTimeout(m.ctx, 4*time.Second)
+		active, qerr := counter.ActiveDownloadCount(qctx)
+		cancel()
+		if qerr == nil && active >= limit {
+			return Job{}, &SelectionError{
+				Code: "xunlei_queue_full", Status: 409,
+				Message: fmt.Sprintf("NAS 迅雷里已经有 %d 个任务在下载或等待（同时最多 %d 个）。新任务会一直排队等待，请先等一个下载完成或暂停后再点下载。", active, limit),
+			}
+		}
+	}
+
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.trialJobID != "" {

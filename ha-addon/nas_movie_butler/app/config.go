@@ -37,6 +37,7 @@ type Config struct {
 	PollInterval      time.Duration
 	PreflightTimeout  time.Duration
 	MaxAttempts       int
+	XunleiMaxActive   int
 	MaxSearchResults  int
 	SearchCacheTTL    time.Duration
 	SourceTimeout     time.Duration
@@ -140,6 +141,10 @@ func LoadConfig() (Config, error) {
 		return cfg, err
 	}
 	cfg.MaxAttempts, err = envInt("MAX_ATTEMPTS", 5, 1, 10)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.XunleiMaxActive, err = envInt("XUNLEI_MAX_ACTIVE_TASKS", 5, 1, 100)
 	if err != nil {
 		return cfg, err
 	}

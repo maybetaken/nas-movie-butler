@@ -42,10 +42,11 @@
 | --- | --- | --- |
 | `xunlei_default_dir` | 空 | 迅雷内的保存目录；留空时绿联优先选“迅雷下载”文件夹，其他 NAS 选第一个可写目录 |
 | `heima_base_url` | `https://heimaoo.top` | 黑马磁力当前地址 |
-| `min_speed_kbps` | `200` | 测速最低速度（KB/s） |
+| `min_speed_kbps` | `100` | 测速最低速度（KB/s） |
 | `speed_grace_seconds` | `50` | 创建任务后的观察期 |
 | `slow_window_seconds` | `10` | 连续低速多久换源 |
 | `max_attempts` | `5` | 每个下载最多尝试几个版本 |
+| `xunlei_max_active_tasks` | `5` | 迅雷同时下载/等待任务上限；队列满时直接提示，不再误判为没速度 |
 
 ## 说明
 
