@@ -1,0 +1,45 @@
+name: 电影小管家
+version: "0.2.0"
+slug: nas_movie_butler
+description: 家人用的极简电影搜索页面，手动下载与手动追剧，连接 NAS 上已有的迅雷
+url: https://github.com/maybetaken/nas-movie-butler
+arch:
+  - amd64
+  - aarch64
+startup: services
+boot: auto
+init: false
+ingress: true
+ingress_port: 8080
+panel_icon: mdi:movie-open-play
+panel_title: 电影小管家
+ports:
+  "8080/tcp": 8080
+ports_description:
+  "8080/tcp": 电影小管家网页（家人用）
+options:
+  ugreen_base_url: ""
+  ugreen_raw_key: ""
+  ugreen_pan_auth: ""
+  xunlei_base_url: ""
+  xunlei_username: ""
+  xunlei_password: ""
+  xunlei_default_dir: ""
+  heima_base_url: https://heimaoo.top
+  min_speed_kbps: 100
+  speed_grace_seconds: 50
+  slow_window_seconds: 10
+  max_attempts: 5
+schema:
+  ugreen_base_url: url?
+  ugreen_raw_key: password?
+  ugreen_pan_auth: password?
+  xunlei_base_url: url?
+  xunlei_username: str?
+  xunlei_password: password?
+  xunlei_default_dir: str?
+  heima_base_url: url
+  min_speed_kbps: int(10,100000)
+  speed_grace_seconds: int(5,600)
+  slow_window_seconds: int(3,600)
+  max_attempts: int(1,10)

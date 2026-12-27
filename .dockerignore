@@ -1,0 +1,8 @@
+.git
+.DS_Store
+data
+downloads
+*.log
+.env
+ha-addon
+README.md

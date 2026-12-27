@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4eee2">
+  <meta name="color-scheme" content="light">
+  <title>电影小管家 · 一键下载到 NAS</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2323211d'/%3E%3Cpath d='M25 19.5v25l21-12.5z' fill='%23f26a3d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="film-strip" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#/" aria-label="电影小管家 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28"><path d="M11 7.5v17l14-8.5z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>电影小管家</strong>
+          <small>输入片名，自动下载到家里的 NAS</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link" href="#/" data-nav="home">找电影</a>
+        <a class="nav-link" href="#/follows" data-nav="follows">追剧清单</a>
+        <a class="nav-link" href="#/jobs" data-nav="jobs">
+          我的下载
+          <span class="nav-badge" id="active-badge" hidden>0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page" id="main">
+    <!-- 首页 -->
+    <section id="view-home" class="view" aria-labelledby="hero-title">
+      <div id="login-banner" class="banner banner-warn" hidden>
+        <span class="banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.5" r=".6" fill="currentColor"/></svg>
+        </span>
+        <div class="banner-copy">
+          <strong id="login-banner-title">迅雷还没有登录</strong>
+          <p id="login-banner-text">请家里年轻人点右侧按钮登录一次，之后就可以正常下载了。</p>
+        </div>
+        <a class="btn btn-small btn-dark" id="login-banner-link" href="#" target="_blank" rel="noopener">去登录迅雷</a>
+      </div>
+
+      <div class="hero">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>家庭影院 · 一键下载</p>
+        <h1 id="hero-title">想看什么电影？</h1>
+        <p class="hero-sub">输入片名，点一下。剩下的交给小管家：自动找片源、测速度，下载到家里的 NAS。</p>
+
+        <form id="search-form" class="search-box" role="search" autocomplete="off">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+          </span>
+          <input id="search-input" name="q" type="search" maxlength="60" enterkeyhint="search"
+                 placeholder="比如：流浪地球、让子弹飞…" aria-label="输入电影名字" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" id="search-clear" class="search-clear" aria-label="清空" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <button type="submit" id="search-btn" class="btn btn-primary btn-search">
+            <span class="btn-label">找电影</span>
+          </button>
+        </form>
+
+        <div class="quick-row" id="recent-wrap" hidden>
+          <span class="quick-label">最近搜过</span>
+          <div class="chips-wrap" id="recent-chips"></div>
+        </div>
+        <div class="quick-row" id="examples-wrap">
+          <span class="quick-label">试试看</span>
+          <div class="chips-wrap" id="example-chips">
+            <button type="button" class="chip chip-ghost" data-query="流浪地球">流浪地球</button>
+            <button type="button" class="chip chip-ghost" data-query="哪吒之魔童闹海">哪吒之魔童闹海</button>
+            <button type="button" class="chip chip-ghost" data-query="让子弹飞">让子弹飞</button>
+            <button type="button" class="chip chip-ghost" data-query="The Matrix">The Matrix</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="search-loading" class="panel loading-panel" hidden aria-live="polite">
+        <div class="reel" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div>
+          <h2>正在查找能下载的版本…</h2>
+          <p id="search-loading-text">同时搜索几个片源，通常只要几秒钟。</p>
+        </div>
+      </div>
+
+      <div id="search-empty" class="panel empty-panel" hidden>
+        <div class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="15" width="46" height="34" rx="7"/><path d="M9 25h46M17 15v10M29 15v10M41 15v10"/><path d="M27 34l5 4-5 4"/><path d="M36 42h6"/></svg>
+        </div>
+        <h2 id="empty-title">没有找到相关的版本</h2>
+        <p id="empty-text">换个片名再试试，比如只输入电影名字，不要带“电影”“高清”这些字。</p>
+        <button type="button" class="btn btn-primary" id="empty-retry">换个片名再搜</button>
+      </div>
+
+      <div id="search-results" hidden>
+        <div class="results-head">
+          <div>
+            <p class="eyebrow" id="results-kicker">搜索结果</p>
+            <h2 id="results-title">找到的版本</h2>
+          </div>
+          <div class="results-tools">
+            <p class="results-count" id="results-count"></p>
+            <button type="button" class="btn btn-soft btn-small" id="results-follow" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              加入追剧清单
+            </button>
+          </div>
+        </div>
+        <div id="results-notice" class="notice" hidden></div>
+        <div id="pick-slot"></div>
+        <div id="accurate-slot"></div>
+        <div id="low-slot"></div>
+      </div>
+    </section>
+
+    <!-- 下载详情 -->
+    <section id="view-job" class="view" aria-labelledby="job-heading" hidden>
+      <div class="subpage-top">
+        <a href="#/" class="btn btn-ghost btn-back" id="job-back">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          返回
+        </a>
+      </div>
+      <div id="job-stage" class="stage" aria-live="polite"></div>
+      <div id="job-admin" class="admin-wrap"></div>
+    </section>
+
+    <!-- 追剧清单（全部手动触发） -->
+    <section id="view-follows" class="view" aria-labelledby="follows-title" hidden>
+      <div class="results-head jobs-head">
+        <div>
+          <p class="eyebrow">追剧清单</p>
+          <h1 id="follows-title">想看哪部剧？</h1>
+        </div>
+      </div>
+      <p class="follow-intro">把想看的剧记在这里。<strong>小管家不会在后台自动搜索或自动下载</strong>：你点“查找新集”，它才去片源网站搜；看到想看的集数，再点“下载”才会开始下载。</p>
+
+      <form id="follow-form" class="follow-form" autocomplete="off">
+        <div class="follow-input-row">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+          </span>
+          <input id="follow-input" type="search" maxlength="60" enterkeyhint="done" placeholder="比如：庆余年、甄嬛传" aria-label="输入电视剧名字" autocomplete="off">
+          <button type="submit" class="btn btn-primary btn-search" id="follow-submit">加入清单</button>
+        </div>
+        <p class="follow-form-hint">加入清单不会触发任何搜索或下载。</p>
+      </form>
+
+      <div id="follow-list" class="follow-list"></div>
+      <div id="follows-empty" class="panel empty-panel" hidden>
+        <div class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="14" width="44" height="30" rx="7"/><path d="M24 21l13 8-13 8z"/><path d="M20 52h24"/></svg>
+        </div>
+        <h2>清单还是空的</h2>
+        <p>在上面输入电视剧名字，点“加入清单”。之后想看哪一集，都需要你自己点“查找新集”和“下载”。</p>
+      </div>
+    </section>
+
+    <!-- 我的下载 -->
+    <section id="view-jobs" class="view" aria-labelledby="jobs-title" hidden>
+      <div class="results-head jobs-head">
+        <div>
+          <p class="eyebrow">下载记录</p>
+          <h1 id="jobs-title">我的下载</h1>
+        </div>
+        <a class="btn btn-primary btn-small" href="#/">再找一部</a>
+      </div>
+      <div id="jobs-list" class="jobs-list"></div>
+      <div id="jobs-empty" class="panel empty-panel" hidden>
+        <div class="empty-art" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 14v26"/><path d="M22 30l10 10 10-10"/><path d="M14 44v4a4 4 0 004 4h28a4 4 0 004-4v-4"/></svg>
+        </div>
+        <h2>还没有下载记录</h2>
+        <p>想看的电影，搜到之后点一下“下载”，就会出现在这里。</p>
+        <a class="btn btn-primary" href="#/">去找一部电影</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>电影小管家 · 只在自己家里使用，请下载您有权观看的内容。</p>
+      <p class="footer-admin">
+        <a id="admin-link" href="#" target="_blank" rel="noopener">管理员登录迅雷</a>
+        <span class="footer-dot">·</span>
+        <button type="button" class="link-btn" id="refresh-status">刷新状态</button>
+      </p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><div class="noscript">这个页面需要开启 JavaScript 才能使用。</div></noscript>
+  <script src="app.js" defer></script>
+</body>
+</html>

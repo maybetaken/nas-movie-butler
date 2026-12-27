@@ -1,0 +1,41 @@
+services:
+  movie-butler:
+    build:
+      context: .
+      args:
+        APP_VERSION: "0.2.0"
+    image: nas-movie-butler:0.2.0
+    container_name: nas-movie-butler
+    restart: unless-stopped
+    # No privileged mode, no cap_add, no download volume: the Xunlei already
+    # running on your NAS does the downloading into its own folder.
+    ports:
+      - "8080:8080"   # 电影小管家网页（家人用）
+    volumes:
+      # Persistent state: API records, jobs, manual follow list.
+      - ./data:/data
+    environment:
+      TZ: Asia/Shanghai
+      # --- UGREEN NAS: use the Xunlei built into UGOS Pro ---
+      UGREEN_BASE_URL: ${UGREEN_BASE_URL:-}
+      UGREEN_RAW_KEY: ${UGREEN_RAW_KEY:-}
+      # UGREEN_RAW_URL: ${UGREEN_RAW_URL:-}
+      # UGREEN_PAN_AUTH: ${UGREEN_PAN_AUTH:-}   # only for a quick test instead of raw key
+      # --- Other NAS (Synology-style Xunlei web UI): used when UGREEN_BASE_URL is empty ---
+      XUNLEI_BASE_URL: ${XUNLEI_BASE_URL:-}
+      XUNLEI_USERNAME: ${XUNLEI_USERNAME:-}
+      XUNLEI_PASSWORD: ${XUNLEI_PASSWORD:-}
+      # Optional: prefer a specific folder inside Xunlei; empty = default.
+      XUNLEI_DEFAULT_DIR: ${XUNLEI_DEFAULT_DIR:-}
+      # --- family app tuning (safe defaults shown) ---
+      MIN_SPEED_KBPS: ${MIN_SPEED_KBPS:-100}
+      SPEED_GRACE_SECONDS: ${SPEED_GRACE_SECONDS:-50}
+      SLOW_WINDOW_SECONDS: ${SLOW_WINDOW_SECONDS:-10}
+      TRIAL_TIMEOUT_SECONDS: ${TRIAL_TIMEOUT_SECONDS:-150}
+      MAX_ATTEMPTS: ${MAX_ATTEMPTS:-5}
+      # --- sources ---
+      HEIMA_BASE_URL: ${HEIMA_BASE_URL:-https://heimaoo.top}
+      # HEIMA_COOKIE: ${HEIMA_COOKIE:-}
+      BITSEARCH_BASE_URL: ${BITSEARCH_BASE_URL:-https://bitsearch.eu}
+      NYAA_BASE_URL: ${NYAA_BASE_URL:-https://nyaa.si}
+    stop_grace_period: 15s

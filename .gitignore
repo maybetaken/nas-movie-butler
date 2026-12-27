@@ -1,0 +1,6 @@
+.env
+data/
+downloads/
+*.log
+.DS_Store
+app/nas-movie-butler
